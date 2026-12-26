@@ -52,19 +52,42 @@ class Membership(models.Model):
 
     joined_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team", "user"],
+                condition=models.Q(status__in=["approved", "pending"]),
+                name="one_active_membership",
+            )
+        ]
+
     def __str__(self):
         return self.user.username + "-" + self.team.team_name
 
 
 # -------------------------
-# TASK
+# PROJECT AND TASK
 # -------------------------
 
+class Project(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="projects")
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 class Task(models.Model):
+    project = models.ForeignKey(
+        Project, on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks"
+    )
 
     STATUS_CHOICES = [
         ("pending", "Pending"),
         ("inprogress", "In Progress"),
+        ("review", "In review"),
         ("completed", "Completed"),
     ]
 

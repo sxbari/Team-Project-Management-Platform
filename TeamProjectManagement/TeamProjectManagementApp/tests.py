@@ -76,7 +76,6 @@ class TeamTests(TestCase):
         response = self.client.get("/api/teams/")
 
         self.assertEqual(response.status_code, 200)
-        print(response.json())
         self.assertEqual(len(response.json()), 2)
 
 
@@ -137,7 +136,8 @@ class TeamWorkflowTests(TestCase):
         self.assertEqual(submit_response.status_code, 201, submit_response.content)
         submission = TaskSubmission.objects.get(task=task)
         task.refresh_from_db()
-        self.assertEqual(task.status, "completed")
+        self.assertEqual(task.status, "review")
+        self.assertIsNone(task.completed_at)
 
         self.client.force_login(self.leader)
         review_response = self.client.post(
@@ -152,6 +152,9 @@ class TeamWorkflowTests(TestCase):
         self.assertEqual(review_response.status_code, 200, review_response.content)
         submission.refresh_from_db()
         self.assertEqual(submission.review_status, "approved")
+        task.refresh_from_db()
+        self.assertEqual(task.status, "completed")
+        self.assertIsNotNone(task.completed_at)
 
     def test_meeting_notification_and_join_request_endpoints(self):
         pending = Membership.objects.create(
